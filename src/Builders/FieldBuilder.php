@@ -229,7 +229,7 @@ class FieldBuilder
         ) {
             $nullValue = [];
             $nullValue[$options['null_label'] ?? 'None'] = null;
-            $options['options'] = array_merge($nullValue, $options['options']);
+            $options['options'] = $nullValue + $options['options'];
         }
 
         if (
@@ -245,7 +245,7 @@ class FieldBuilder
 
             if (isset($options['null_value']) && $options['null_value']) {
                 $nullLabel = $options['null_label'] ?? 'None';
-                $options['options'] = array_merge(['Universal' => [$nullLabel => null]], $options['options']);
+                $options['options'] = ['Universal' => [$nullLabel => null]] + $options['options'];
             }
 
             foreach ($options['options'] as $group => $groupOptions) {

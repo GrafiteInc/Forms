@@ -137,6 +137,42 @@ class FieldBuilderTest extends TestCase
         $this->assertEquals('<select id="Avatar" class="foo-class" name="avatar"><option value="matt" selected>Matt</option><option value="cassandra">Cassandra</option></select>', $test);
     }
 
+    public function test_make_select_with_null_value_preserves_numeric_keys()
+    {
+        $test = $this->builder->makeSelect('year', null, [
+            'attributes' => [
+                'id' => 'Year',
+            ],
+            'null_value' => true,
+            'null_label' => 'All',
+            'options' => [
+                2020 => '2020',
+                2021 => '2021',
+            ],
+        ]);
+
+        $this->assertStringStartsWith('<select id="Year" name="year"><option value="" selected>All</option>', $test);
+        $this->assertStringContainsString('<option value="2020">2020</option><option value="2021">2021</option>', $test);
+        $this->assertStringNotContainsString('>0</option>', $test);
+        $this->assertStringNotContainsString('>1</option>', $test);
+    }
+
+    public function test_make_select_with_null_value_preserves_unordered_numeric_keys()
+    {
+        $test = $this->builder->makeSelect('size', null, [
+            'attributes' => [
+                'id' => 'Size',
+            ],
+            'null_value' => true,
+            'options' => [
+                5 => 'five',
+                3 => 'three',
+            ],
+        ]);
+
+        $this->assertStringContainsString('>None</option><option value="five">5</option><option value="three">3</option></select>', $test);
+    }
+
     public function test_make_check_input()
     {
         $test = $this->builder->makeCheckInput('avatar', null, [
