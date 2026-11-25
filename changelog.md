@@ -3,6 +3,11 @@ All notable changes to this project will be documented in this file.
 This project adheres to [Semantic Versioning](http://semver.org/).
 ----
 
+## [v8.0.2] - 2026-11-25
+
+### Fix
+- preserve numeric option keys with select null option
+
 ## [v8.0.1] - 2026-11-18
 
 ### Fix(fields)
