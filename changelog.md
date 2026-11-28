@@ -3,6 +3,11 @@ All notable changes to this project will be documented in this file.
 This project adheres to [Semantic Versioning](http://semver.org/).
 ----
 
+## [v8.1.0] - 2026-11-28
+
+### Fix
+- return HtmlString from form rendering
+
 ## [v8.0.2] - 2026-11-25
 
 ### Fix
