@@ -2,8 +2,8 @@
 
 namespace Grafite\Forms\Components;
 
+use Illuminate\Support\HtmlString;
 use Illuminate\View\Component;
-use Illuminate\View\View;
 
 class FormBase extends Component
 {
@@ -22,10 +22,12 @@ class FormBase extends Component
     /**
      * Get the view / forms that represent the component.
      *
-     * @return View|string
+     * An HtmlString, so Blade does not compile the form as a template.
+     *
+     * @return HtmlString
      */
     public function render()
     {
-        return (string) app($this->form)->make();
+        return new HtmlString((string) app($this->form)->make());
     }
 }

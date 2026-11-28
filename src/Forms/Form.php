@@ -7,6 +7,7 @@ use Grafite\Forms\Builders\FieldBuilder;
 use Grafite\Forms\Services\FormAssets;
 use Grafite\Forms\Services\FormMaker;
 use Grafite\Forms\Traits\HasErrorBag;
+use Illuminate\Contracts\View\View;
 use Illuminate\Routing\UrlGenerator;
 use Illuminate\Support\Arr;
 use Illuminate\Support\HtmlString;
@@ -291,7 +292,7 @@ class Form
         $this->html .= $this->close();
 
         if ($asModal) {
-            $this->html = $this->asModal();
+            $this->html = (string) $this->asModal();
         }
 
         $defaultJavaScript = file_get_contents(__DIR__.'/../JavaScript/default.js');
@@ -691,7 +692,7 @@ class Form
     /**
      * Create the form as a modal
      *
-     * @return string
+     * @return HtmlString
      */
     public function asModal($triggerContent = null, $triggerClass = null, $message = null, $modalTitle = null)
     {
@@ -712,7 +713,7 @@ class Form
 
         $centered = (config('forms.modal-centered')) ? 'modal-dialog-centered' : '';
 
-        return <<<Modal
+        return $this->toHtmlString(<<<Modal
             <div id="{$modalId}" class="modal fade" tabindex="-1" role="dialog">
                 <div class="modal-dialog {$centered} modal-dialog-scrollable" role="document">
                     <div class="modal-content">
@@ -736,7 +737,7 @@ class Form
             >
                 {$triggerContent}
             </button>
-Modal;
+Modal);
     }
 
     /**
@@ -780,43 +781,52 @@ Modal;
     /**
      * Mostly for Laravel components
      *
-     * @return string
+     * An HtmlString rather than a string: a Blade component whose render()
+     * returns a string has it compiled as a Blade template, which would run
+     * any Blade syntax in the form's field values.
+     *
+     * @return HtmlString
      */
     public function render()
     {
-        return $this->html;
+        return $this->toHtmlString($this->html);
     }
 
     /**
-     * Set a form as disabled to prevent submission, when callback is true.
+     * Render the form only when the callback is true.
      *
-     * @return self
+     * @return HtmlString
      */
     public function renderWhen($callback)
     {
         if (is_bool($callback) && ! $callback) {
-            return '';
+            return $this->toHtmlString('');
         }
 
         if (is_callable($callback)) {
             $result = $callback();
 
             if (! $result) {
-                return '';
+                return $this->toHtmlString('');
             }
         }
 
-        return $this->html;
+        return $this->render();
     }
 
     /**
      * For Livewire components
      *
-     * @return string
+     * A view rather than a string: Livewire compiles a string returned from
+     * render() as a Blade template, and calls with() on anything else.
+     *
+     * @return View
      */
     public function renderForLivewire()
     {
-        return "<div wire:ignore>{$this->html}</div>";
+        return view('forms::livewire', [
+            'grafiteFormsHtml' => $this->render(),
+        ]);
     }
 
     /**

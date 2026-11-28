@@ -2,8 +2,8 @@
 
 namespace Grafite\Forms\Components;
 
+use Illuminate\Support\HtmlString;
 use Illuminate\View\Component;
-use Illuminate\View\View;
 
 class FormAction extends Component
 {
@@ -59,7 +59,9 @@ class FormAction extends Component
     /**
      * Get the view / contents that represent the component.
      *
-     * @return View|string
+     * An HtmlString, so Blade does not compile the form as a template.
+     *
+     * @return HtmlString
      */
     public function render()
     {
@@ -69,7 +71,7 @@ class FormAction extends Component
             $form->confirm($this->confirmMessage, $this->confirmMethod);
         }
 
-        return (string) $form->payload($this->payload)
-            ->action($this->method, $this->route, $this->content, $this->options, false, $this->disableOnSubmit, $this->submitViaAjax);
+        return new HtmlString((string) $form->payload($this->payload)
+            ->action($this->method, $this->route, $this->content, $this->options, false, $this->disableOnSubmit, $this->submitViaAjax));
     }
 }

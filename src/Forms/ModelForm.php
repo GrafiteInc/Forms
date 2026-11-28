@@ -386,7 +386,7 @@ class ModelForm extends HtmlForm
         if ($this->deleteAsModal) {
             $this->modalTitle = 'Confirmation';
             $this->formId = "{$this->formId}_Delete";
-            $this->html = $this->asModal();
+            $this->html = (string) $this->asModal();
         }
 
         return $this;

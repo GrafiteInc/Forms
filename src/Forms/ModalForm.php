@@ -96,7 +96,7 @@ class ModalForm extends HtmlForm
 
         $this->html .= $this->formButtonsAndClose();
 
-        $this->html = $this->asModal();
+        $this->html = (string) $this->asModal();
 
         return $this;
     }

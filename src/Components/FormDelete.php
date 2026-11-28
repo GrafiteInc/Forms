@@ -2,8 +2,8 @@
 
 namespace Grafite\Forms\Components;
 
+use Illuminate\Support\HtmlString;
 use Illuminate\View\Component;
-use Illuminate\View\View;
 
 class FormDelete extends Component
 {
@@ -39,7 +39,9 @@ class FormDelete extends Component
     /**
      * Get the view / contents that represent the component.
      *
-     * @return View|string
+     * An HtmlString, so Blade does not compile the form as a template.
+     *
+     * @return HtmlString
      */
     public function render()
     {
@@ -49,6 +51,6 @@ class FormDelete extends Component
             $form->confirm($this->confirmMessage, $this->confirmMethod);
         }
 
-        return (string) $form->delete($this->item);
+        return new HtmlString((string) $form->delete($this->item));
     }
 }

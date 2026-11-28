@@ -2,8 +2,8 @@
 
 namespace Grafite\Forms\Components;
 
+use Illuminate\Support\HtmlString;
 use Illuminate\View\Component;
-use Illuminate\View\View;
 
 class FormModel extends Component
 {
@@ -31,7 +31,9 @@ class FormModel extends Component
     /**
      * Get the view / forms that represent the component.
      *
-     * @return View|string
+     * An HtmlString, so Blade does not compile the form as a template.
+     *
+     * @return HtmlString
      */
     public function render()
     {
@@ -48,9 +50,9 @@ class FormModel extends Component
         }
 
         if ($this->modal) {
-            return (string) $form->asModal();
+            return new HtmlString((string) $form->asModal());
         }
 
-        return (string) $form;
+        return new HtmlString((string) $form);
     }
 }

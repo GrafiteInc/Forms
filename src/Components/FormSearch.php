@@ -2,8 +2,8 @@
 
 namespace Grafite\Forms\Components;
 
+use Illuminate\Support\HtmlString;
 use Illuminate\View\Component;
-use Illuminate\View\View;
 
 class FormSearch extends Component
 {
@@ -39,15 +39,17 @@ class FormSearch extends Component
     /**
      * Get the view / contents that represent the component.
      *
-     * @return View|string
+     * An HtmlString, so Blade does not compile the form as a template.
+     *
+     * @return HtmlString
      */
     public function render()
     {
-        return (string) $this->index->search(
+        return new HtmlString((string) $this->index->search(
             $this->route,
             $this->placeholder,
             $this->content,
             $this->method
-        );
+        ));
     }
 }
