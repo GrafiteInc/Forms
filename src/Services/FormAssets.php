@@ -30,10 +30,12 @@ class FormAssets
      * Cache of minified output keyed by a hash of the raw source.
      * Minification is CPU-heavy and the input is identical across
      * renders, so the same source is only minified once per request.
+     * Held on the (request-scoped) instance so it is discarded with it
+     * rather than growing for the life of a long-running worker.
      *
      * @var array<string, string>
      */
-    protected static $minifyCache = [];
+    protected $minifyCache = [];
 
     public function __construct()
     {
@@ -139,15 +141,15 @@ class FormAssets
      * @param  string  $source
      * @return string
      */
-    protected static function cachedMinify($type, $source, callable $minifier)
+    protected function cachedMinify($type, $source, callable $minifier)
     {
         $key = $type.':'.md5($source);
 
-        if (! isset(static::$minifyCache[$key])) {
-            static::$minifyCache[$key] = $minifier($source);
+        if (! isset($this->minifyCache[$key])) {
+            $this->minifyCache[$key] = $minifier($source);
         }
 
-        return static::$minifyCache[$key];
+        return $this->minifyCache[$key];
     }
 
     protected function compileStyles($type, $nonce)
@@ -160,7 +162,7 @@ class FormAssets
             $styles = collect($this->styles)->unique()->implode("\n");
 
             if (app()->environment('production')) {
-                $styles = static::cachedMinify('css', $styles, function ($source) {
+                $styles = $this->cachedMinify('css', $styles, function ($source) {
                     return (new CSS)->add($source)->minify();
                 });
             }
@@ -182,7 +184,7 @@ class FormAssets
             $js = collect($this->js)->push(static::bundledJavaScript('core.js'))->unique()->implode("\n;");
 
             if (app()->environment('production')) {
-                $js = static::cachedMinify('js', $js, function ($source) {
+                $js = $this->cachedMinify('js', $js, function ($source) {
                     return (new JS)->add($source)->minify();
                 });
             }

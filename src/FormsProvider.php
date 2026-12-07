@@ -84,9 +84,9 @@ class FormsProvider extends ServiceProvider
      */
     public function register()
     {
-        $this->app->singleton(FormAssets::class, function ($app) {
-            return new FormAssets($app);
-        });
+        // Assets are collected per request; a scoped binding is reset between
+        // Octane requests and queue jobs so assets never leak across them.
+        $this->app->scoped(FormAssets::class);
 
         $this->app->scoped(TableColumns::class);
     }
