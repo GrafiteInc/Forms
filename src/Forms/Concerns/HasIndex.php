@@ -57,7 +57,7 @@ trait HasIndex
                     $icon = config("forms.html.sortable-icon-{$direction}", '&#8597;');
                 }
 
-                $header = "<a href=\"{$sortLink}\">{$header} {$icon}</a>";
+                $header = '<a href="'.e($sortLink)."\">{$header} {$icon}</a>";
             }
 
             $class = '';
@@ -127,10 +127,14 @@ trait HasIndex
                     $class = " class=\"{$data['table_class']}\"";
                 }
 
-                $format = $item->$field;
+                // Escape model values: the index is output as trusted HTML.
+                // Htmlable values (e.g. an HtmlString accessor) pass through raw.
+                $value = e($item->$field);
+
+                $format = $value;
 
                 if ($data['template']) {
-                    $format = str_replace('{value}', $item->$field, $data['template']);
+                    $format = str_replace('{value}', $value, $data['template']);
                 }
 
                 $rows .= "<td{$class}>{$format}</td>";
