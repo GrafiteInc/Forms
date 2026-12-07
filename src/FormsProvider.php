@@ -16,6 +16,9 @@ use Grafite\Forms\Components\FormModal;
 use Grafite\Forms\Components\FormModel;
 use Grafite\Forms\Components\FormSearch;
 use Grafite\Forms\Services\FormAssets;
+use Grafite\Forms\Services\TableColumns;
+use Illuminate\Database\Events\MigrationsEnded;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
 
 class FormsProvider extends ServiceProvider
@@ -66,6 +69,12 @@ class FormsProvider extends ServiceProvider
             MakeLivewireFormCommand::class,
             MakeWizardFormCommand::class,
         ]);
+
+        // Table column metadata is memoized per request; drop it when the
+        // schema changes within the same process.
+        Event::listen(MigrationsEnded::class, function () {
+            $this->app->make(TableColumns::class)->flush();
+        });
     }
 
     /**
@@ -78,5 +87,7 @@ class FormsProvider extends ServiceProvider
         $this->app->singleton(FormAssets::class, function ($app) {
             return new FormAssets($app);
         });
+
+        $this->app->scoped(TableColumns::class);
     }
 }

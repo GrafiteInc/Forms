@@ -4,8 +4,6 @@ namespace Grafite\Forms\Services;
 
 use Grafite\Forms\Traits\HasErrorBag;
 use Grafite\Forms\Traits\HasLivewire;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
 
 /**
  * FormMaker helper to make table and object form mapping easy.
@@ -567,12 +565,9 @@ class FormMaker
      */
     public function getTableColumns($table, $allColumns = false)
     {
-        // Resolve the schema builder and prefixed table name once instead
-        // of re-resolving the connection on every column.
-        $schema = Schema::connection($this->connection);
-        $prefixedTable = DB::connection($this->connection)->getTablePrefix().$table;
-
-        $tableColumns = $schema->getColumnListing($table);
+        // One schema query per table per request; names are mapped to
+        // types locally. The schema builder applies the table prefix.
+        $tableColumns = app(TableColumns::class)->columns($this->connection, $table);
 
         $tableTypeColumns = [];
         $badColumns = $allColumns ? [] : [
@@ -582,9 +577,9 @@ class FormMaker
             'deleted_at' => true,
         ];
 
-        foreach ($tableColumns as $column) {
+        foreach ($tableColumns as $column => $type) {
             if (! isset($badColumns[$column])) {
-                $tableTypeColumns[$column]['type'] = $schema->getColumnType($prefixedTable, $column);
+                $tableTypeColumns[$column]['type'] = $type;
             }
         }
 
