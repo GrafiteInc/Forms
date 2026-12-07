@@ -18,12 +18,13 @@ class FormAssets
     public $fields = [];
 
     /**
-     * Cached contents of the core JavaScript file. The file never
-     * changes at runtime, so we only read it from disk once.
+     * Cached raw contents of the bundled JavaScript files, keyed by
+     * filename. The files never change at runtime, so each one is
+     * only read from disk once.
      *
-     * @var string|null
+     * @var array<string, string>
      */
-    protected static $coreJavaScript = null;
+    protected static $bundledJavaScript = [];
 
     /**
      * Cache of minified output keyed by a hash of the raw source.
@@ -115,6 +116,22 @@ class FormAssets
     }
 
     /**
+     * Get the raw contents of a bundled JavaScript file, reading it
+     * from disk only the first time it is requested.
+     *
+     * @param  string  $file
+     * @return string
+     */
+    public static function bundledJavaScript($file)
+    {
+        if (! isset(static::$bundledJavaScript[$file])) {
+            static::$bundledJavaScript[$file] = file_get_contents(__DIR__.'/../JavaScript/'.$file);
+        }
+
+        return static::$bundledJavaScript[$file];
+    }
+
+    /**
      * Minify a source string, memoizing the result by content hash so
      * identical source is only run through the minifier once per request.
      *
@@ -162,11 +179,7 @@ class FormAssets
         if (in_array($type, ['all', 'scripts'])) {
             $output .= collect($this->scripts)->unique()->implode("\n");
 
-            if (is_null(static::$coreJavaScript)) {
-                static::$coreJavaScript = file_get_contents(__DIR__.'/../JavaScript/core.js');
-            }
-
-            $js = collect($this->js)->push(static::$coreJavaScript)->unique()->implode("\n;");
+            $js = collect($this->js)->push(static::bundledJavaScript('core.js'))->unique()->implode("\n;");
 
             if (app()->environment('production')) {
                 $js = static::cachedMinify('js', $js, function ($source) {

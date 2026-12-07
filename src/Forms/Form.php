@@ -295,8 +295,7 @@ class Form
             $this->html = (string) $this->asModal();
         }
 
-        $defaultJavaScript = file_get_contents(__DIR__.'/../JavaScript/default.js');
-        $defaultJavaScript = Str::of($defaultJavaScript)->replace('_ajaxMethod', $ajaxMethod);
+        $defaultJavaScript = str_replace('_ajaxMethod', $ajaxMethod, FormAssets::bundledJavaScript('default.js'));
 
         $this->assets->addJs($defaultJavaScript);
 

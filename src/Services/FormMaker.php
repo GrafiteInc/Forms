@@ -64,14 +64,6 @@ class FormMaker
 
     public $livewireOnChange = false;
 
-    /**
-     * Cached raw contents of the default and validation JavaScript files.
-     * These files never change at runtime, so they are read from disk once.
-     *
-     * @var array<string, string>
-     */
-    protected static $javaScriptCache = [];
-
     public function __construct()
     {
         $this->fieldMaker = app(FieldMaker::class);
@@ -437,19 +429,15 @@ class FormMaker
     }
 
     /**
-     * Read a bundled JavaScript file, caching its raw contents so the
-     * same file is only read from disk once per request.
+     * Read a bundled JavaScript file through the shared FormAssets
+     * cache, so the same file is only read from disk once.
      *
      * @param  string  $file
      * @return string
      */
     protected function readJavaScriptFile($file)
     {
-        if (! isset(static::$javaScriptCache[$file])) {
-            static::$javaScriptCache[$file] = file_get_contents(__DIR__.'/../JavaScript/'.$file);
-        }
-
-        return static::$javaScriptCache[$file];
+        return FormAssets::bundledJavaScript($file);
     }
 
     /**
