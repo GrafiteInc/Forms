@@ -14,24 +14,70 @@ class FormMaker
     use HasLivewire;
 
     /**
-     * Map of database column types to normalized form field types.
+     * Map of database column type names (as reported by each driver's
+     * schema builder) to normalized form field types. Unknown types
+     * fall back to "text" in getNormalizedType().
      */
     private const COLUMN_TYPES = [
+        // Integers (SQLite, MySQL, Postgres, SQL Server)
         'number' => 'number',
-        'smallint' => 'number',
         'integer' => 'number',
+        'int' => 'number',
+        'tinyint' => 'number',
+        'smallint' => 'number',
+        'mediumint' => 'number',
         'bigint' => 'number',
-        'float' => 'decimal',
-        'decimal' => 'decimal',
+        'int2' => 'number',
+        'int4' => 'number',
+        'int8' => 'number',
+        'year' => 'number',
+
+        // Booleans (stored as integers by most drivers)
         'boolean' => 'number',
+        'bool' => 'number',
+        'bit' => 'number',
+
+        // Decimals
+        'float' => 'decimal',
+        'float4' => 'decimal',
+        'float8' => 'decimal',
+        'double' => 'decimal',
+        'real' => 'decimal',
+        'decimal' => 'decimal',
+        'numeric' => 'decimal',
+        'money' => 'decimal',
+
+        // Short strings
         'string' => 'text',
         'varchar' => 'text',
+        'nvarchar' => 'text',
+        'char' => 'text',
+        'nchar' => 'text',
+        'bpchar' => 'text',
         'guid' => 'text',
+        'uuid' => 'text',
+        'uniqueidentifier' => 'text',
+        'enum' => 'text',
+        'json' => 'text',
+        'jsonb' => 'text',
+
+        // Long strings
         'text' => 'textarea',
+        'ntext' => 'textarea',
+        'tinytext' => 'textarea',
+        'mediumtext' => 'textarea',
+        'longtext' => 'textarea',
+
+        // Dates and times
         'date' => 'date',
         'datetime' => 'datetime-local',
+        'datetime2' => 'datetime-local',
         'datetimetz' => 'datetime-local',
+        'datetimeoffset' => 'datetime-local',
+        'timestamp' => 'datetime-local',
+        'timestamptz' => 'datetime-local',
         'time' => 'time',
+        'timetz' => 'time',
     ];
 
     protected $columns = 1;
@@ -594,7 +640,7 @@ class FormMaker
      */
     public function getNormalizedType($type)
     {
-        return self::COLUMN_TYPES[$type];
+        return self::COLUMN_TYPES[strtolower((string) $type)] ?? 'text';
     }
 
     protected function getColumns($columns, $fields)

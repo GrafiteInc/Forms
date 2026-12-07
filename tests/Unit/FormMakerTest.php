@@ -8,6 +8,7 @@ use Grafite\Forms\Fields\TextArea;
 use Grafite\Forms\Services\FormMaker;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 class Entry extends Model
@@ -108,5 +109,41 @@ class FormMakerTest extends TestCase
 
         $this->assertTrue(is_string($test));
         $this->assertEquals('<div class="form-group"><label class="control-label" for="Name">Name</label><input class="form-control" id="Name" name="name" type="text" value=""></div><div class="form-group"><label class="control-label" for="Age">Age</label><input class="form-control" id="Age" name="age" type="number" value=""></div>', $test);
+    }
+
+    public static function driverColumnTypes(): array
+    {
+        return [
+            'mysql int' => ['int', 'number'],
+            'mysql tinyint' => ['tinyint', 'number'],
+            'mysql double' => ['double', 'decimal'],
+            'mysql char' => ['char', 'text'],
+            'mysql enum' => ['enum', 'text'],
+            'mysql json' => ['json', 'text'],
+            'mysql longtext' => ['longtext', 'textarea'],
+            'mysql timestamp' => ['timestamp', 'datetime-local'],
+            'postgres int4' => ['int4', 'number'],
+            'postgres int8' => ['int8', 'number'],
+            'postgres bool' => ['bool', 'number'],
+            'postgres numeric' => ['numeric', 'decimal'],
+            'postgres float8' => ['float8', 'decimal'],
+            'postgres bpchar' => ['bpchar', 'text'],
+            'postgres uuid' => ['uuid', 'text'],
+            'postgres timestamptz' => ['timestamptz', 'datetime-local'],
+            'sqlserver nvarchar' => ['nvarchar', 'text'],
+            'sqlserver datetime2' => ['datetime2', 'datetime-local'],
+            'uppercase name' => ['VARCHAR', 'text'],
+        ];
+    }
+
+    #[DataProvider('driverColumnTypes')]
+    public function test_normalizes_driver_column_types($type, $expected)
+    {
+        $this->assertSame($expected, $this->formMaker->getNormalizedType($type));
+    }
+
+    public function test_unknown_column_type_falls_back_to_text()
+    {
+        $this->assertSame('text', $this->formMaker->getNormalizedType('geometry'));
     }
 }
