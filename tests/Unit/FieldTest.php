@@ -2,9 +2,12 @@
 
 namespace Tests\Unit;
 
+use Grafite\Forms\Fields\AutoSuggest;
+use Grafite\Forms\Fields\AutoSuggestSelect;
 use Grafite\Forms\Fields\Bootstrap\DropdownSelect;
 use Grafite\Forms\Fields\Bootstrap\SearchableDropdownSelect;
 use Grafite\Forms\Fields\Bootstrap\Select2;
+use Grafite\Forms\Fields\Bootstrap\SimpleDatalist;
 use Grafite\Forms\Fields\Bootstrap\SimpleSelect;
 use Grafite\Forms\Fields\Bootstrap\StatusSelect;
 use Grafite\Forms\Fields\Capture;
@@ -660,6 +663,46 @@ class FieldTest extends TestCase
         $field = Week::make('field')->toArray();
 
         $this->assertEquals('week', $field['type']);
+    }
+
+    public function test_select_options_are_escaped()
+    {
+        $payload = '"><img src=x onerror=alert(1)>';
+
+        $rendered = (string) Select::make('field')->selectOptions([
+            $payload => $payload,
+        ]);
+
+        $escaped = '&quot;&gt;&lt;img src=x onerror=alert(1)&gt;';
+
+        $this->assertStringContainsString('<option value="'.$escaped.'">'.$escaped.'</option>', $rendered);
+        $this->assertStringNotContainsString('<img', $rendered);
+    }
+
+    public function test_datalist_options_are_escaped()
+    {
+        $rendered = (string) Datalist::make('field')->selectOptions([
+            '"><img src=x onerror=alert(1)>',
+        ]);
+
+        $this->assertStringContainsString('<option value="&quot;&gt;&lt;img src=x onerror=alert(1)&gt;">', $rendered);
+        $this->assertStringNotContainsString('<img', $rendered);
+    }
+
+    public function test_suggestion_scripts_do_not_write_option_data_as_html()
+    {
+        foreach ([AutoSuggest::class, AutoSuggestSelect::class] as $field) {
+            $js = $field::js('field', []);
+
+            $this->assertStringNotContainsString('innerHTML', $js, $field);
+            $this->assertStringContainsString('_strong.textContent', $js, $field);
+            $this->assertStringContainsString('_hidden.value', $js, $field);
+        }
+
+        $js = SimpleDatalist::js('field', []);
+
+        $this->assertStringNotContainsString('innerHTML', $js);
+        $this->assertStringContainsString('c.textContent = _config.options[j]', $js);
     }
 
     public function test_datalist()

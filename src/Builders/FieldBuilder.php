@@ -250,7 +250,7 @@ class FieldBuilder
 
             foreach ($options['options'] as $group => $groupOptions) {
                 $label = ! empty($group) ? $group : 'Undefined';
-                $selectOptions .= '<optgroup label="'.$label.'">';
+                $selectOptions .= '<optgroup label="'.e($label, false).'">';
                 foreach ($groupOptions as $key => $value) {
                     if (is_array($value)) {
                         $key = $value[$options['customOptions']['group_option_key']];
@@ -258,7 +258,7 @@ class FieldBuilder
                     }
 
                     $selectedValue = $this->getOptionSelectedValue($selected, $value, $groupOptions);
-                    $selectOptions .= '<option value="'.$value.'"'.$selectedValue.'>'.$key.'</option>';
+                    $selectOptions .= '<option value="'.e($value, false).'"'.$selectedValue.'>'.e($key, false).'</option>';
                 }
 
                 $selectOptions .= '</optgroup>';
@@ -266,7 +266,7 @@ class FieldBuilder
         } else {
             foreach ($options['options'] as $key => $value) {
                 $selectedValue = $this->getOptionSelectedValue($selected, $value, $options);
-                $selectOptions .= '<option value="'.$value.'"'.$selectedValue.'>'.$key.'</option>';
+                $selectOptions .= '<option value="'.e($value, false).'"'.$selectedValue.'>'.e($key, false).'</option>';
             }
         }
 
@@ -288,7 +288,7 @@ class FieldBuilder
         $selectOptions = '';
 
         foreach ($options['options'] as $value) {
-            $selectOptions .= '<option value="'.$value.'">';
+            $selectOptions .= '<option value="'.e($value, false).'">';
         }
 
         $attributes = $this->attributeBuilder->render($options['attributes'], $name, $this->withLivewire, $this->livewireOnKeydown, $this->livewireOnChange);

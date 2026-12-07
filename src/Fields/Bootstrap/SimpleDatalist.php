@@ -167,7 +167,7 @@ CSS;
 
                 for (j = 0; j < _config.options.length; j++) {
                     var c = document.createElement("DIV");
-                        c.innerHTML = _config.options[j];
+                        c.textContent = _config.options[j];
 
                     if (_config.options[j]) {
                         c.setAttribute("data-value", _config.options[j]);
@@ -182,7 +182,7 @@ CSS;
 
                 [...dropdownContainer.children].forEach(elem => {
                     elem.addEventListener('click', function (event) {
-                        element.value = this.innerHTML;
+                        element.value = this.textContent;
                         var event = new Event('change', {
                             bubbles: true
                         });
@@ -199,7 +199,7 @@ CSS;
 
                 element.addEventListener("keyup", function(e) {
                     [...dropdownContainer.children].forEach(elem => {
-                        if (! elem.innerHTML.includes(element.value)) {
+                        if (! elem.textContent.includes(element.value)) {
                             elem.classList.add("d-none");
                         } else {
                             elem.classList.remove("d-none");

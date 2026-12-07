@@ -122,9 +122,15 @@ class AutoSuggest extends Field
                             let b = document.createElement("DIV");
                             let background = "background-color: " + _formElementStyle.backgroundColor + "; ";
                             b.setAttribute('style', background);
-                            b.innerHTML = "<strong>" + arr[i].substr(0, val.length) + "</strong>";
-                            b.innerHTML += arr[i].substr(val.length);
-                            b.innerHTML += "<input type='hidden' value='" + arr[i] + "'>";
+                            let _text = String(arr[i]);
+                            let _strong = document.createElement("strong");
+                            _strong.textContent = _text.substr(0, val.length);
+                            b.appendChild(_strong);
+                            b.appendChild(document.createTextNode(_text.substr(val.length)));
+                            let _hidden = document.createElement("input");
+                            _hidden.type = "hidden";
+                            _hidden.value = _text;
+                            b.appendChild(_hidden);
                             b.addEventListener("click", function(e) {
                                 element.value = this.getElementsByTagName("input")[0].value;
                                 formCloseAllLists();

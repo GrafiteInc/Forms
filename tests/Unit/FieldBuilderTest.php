@@ -157,6 +157,101 @@ class FieldBuilderTest extends TestCase
         $this->assertStringNotContainsString('>1</option>', $test);
     }
 
+    public function test_make_select_escapes_option_keys_and_values()
+    {
+        $payload = '"><img src=x onerror=alert(1)>';
+
+        $test = $this->builder->makeSelect('avatar', null, [
+            'attributes' => [
+                'id' => 'Avatar',
+            ],
+            'options' => [
+                $payload => $payload,
+                "it's" => "o'clock",
+            ],
+        ]);
+
+        $escaped = '&quot;&gt;&lt;img src=x onerror=alert(1)&gt;';
+
+        $this->assertStringContainsString('<option value="'.$escaped.'">'.$escaped.'</option>', $test);
+        $this->assertStringContainsString('<option value="o&#039;clock">it&#039;s</option>', $test);
+        $this->assertStringNotContainsString('<img', $test);
+    }
+
+    public function test_make_select_escapes_option_groups()
+    {
+        $payload = '"><img src=x onerror=alert(1)>';
+
+        $test = $this->builder->makeSelect('avatar', null, [
+            'attributes' => [
+                'id' => 'Avatar',
+            ],
+            'customOptions' => [
+                'group_option_key' => 'label',
+                'group_option_value' => 'value',
+            ],
+            'options' => [
+                $payload => [
+                    ['label' => $payload, 'value' => $payload],
+                ],
+                'Plain' => [
+                    $payload => $payload,
+                ],
+            ],
+        ]);
+
+        $escaped = '&quot;&gt;&lt;img src=x onerror=alert(1)&gt;';
+
+        $this->assertStringContainsString('<optgroup label="'.$escaped.'"><option value="'.$escaped.'">'.$escaped.'</option></optgroup>', $test);
+        $this->assertStringContainsString('<optgroup label="Plain"><option value="'.$escaped.'">'.$escaped.'</option></optgroup>', $test);
+        $this->assertStringNotContainsString('<img', $test);
+    }
+
+    public function test_make_select_matches_selected_value_before_escaping()
+    {
+        $test = $this->builder->makeSelect('quote', 'a"b', [
+            'attributes' => [
+                'id' => 'Quote',
+            ],
+            'options' => [
+                'A "quoted" label' => 'a"b',
+                'Other' => 'other',
+            ],
+        ]);
+
+        $this->assertStringContainsString('<option value="a&quot;b" selected>A &quot;quoted&quot; label</option>', $test);
+        $this->assertStringContainsString('<option value="other">Other</option>', $test);
+    }
+
+    public function test_make_select_does_not_double_encode_entities()
+    {
+        $test = $this->builder->makeSelect('category', null, [
+            'attributes' => [
+                'id' => 'Category',
+            ],
+            'options' => [
+                '&nbsp;&nbsp;Child' => 'child',
+            ],
+        ]);
+
+        $this->assertStringContainsString('<option value="child">&nbsp;&nbsp;Child</option>', $test);
+    }
+
+    public function test_make_datalist_escapes_values()
+    {
+        $test = $this->builder->makeDatalist('hero', null, [
+            'attributes' => [
+                'id' => 'Hero',
+            ],
+            'options' => [
+                '"><img src=x onerror=alert(1)>',
+            ],
+        ]);
+
+        $this->assertStringContainsString('<option value="&quot;&gt;&lt;img src=x onerror=alert(1)&gt;">', $test);
+        $this->assertStringNotContainsString('<img', $test);
+    }
+
     public function test_make_select_with_null_value_preserves_unordered_numeric_keys()
     {
         $test = $this->builder->makeSelect('size', null, [
