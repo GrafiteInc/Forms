@@ -29,6 +29,7 @@ use Grafite\Forms\Fields\HasMany;
 use Grafite\Forms\Fields\HasOne;
 use Grafite\Forms\Fields\Hidden;
 use Grafite\Forms\Fields\Image;
+use Grafite\Forms\Fields\Location;
 use Grafite\Forms\Fields\Month;
 use Grafite\Forms\Fields\Number;
 use Grafite\Forms\Fields\Password;
@@ -559,6 +560,46 @@ class FieldTest extends TestCase
         // The named file input is the fallback picker in file mode, so there
         // is no second unnamed one.
         $this->assertEquals(1, substr_count($rendered, 'type="file"'));
+    }
+
+    public function test_location()
+    {
+        $field = Location::make('location', [
+            'button_label' => 'Find me',
+            'precision' => 4,
+            'high_accuracy' => true,
+        ])->toArray();
+
+        $this->assertEquals('text', $field['type']);
+        $this->assertStringContainsString('_formsjs_locationField', $field['assets']['js']);
+        $this->assertStringContainsString('forms-location-error', $field['assets']['styles']);
+        $this->assertEquals('_formsjs_locationField', $field['attributes']['data-formsjs-onload']);
+        $this->assertStringContainsString('"precision":4', $field['attributes']['data-formsjs-onload-data']);
+        $this->assertStringContainsString('"enableHighAccuracy":true', $field['attributes']['data-formsjs-onload-data']);
+
+        $this->assertArrayNotHasKey('button_label', $field['attributes']);
+        $this->assertArrayNotHasKey('precision', $field['attributes']);
+        $this->assertArrayNotHasKey('high_accuracy', $field['attributes']);
+
+        $rendered = (string) Location::make('location', [
+            'button_label' => 'Find me',
+        ]);
+
+        $this->assertStringContainsString('Location_Location_Button', $rendered);
+        $this->assertStringContainsString('Find me', $rendered);
+        $this->assertStringContainsString('type="text"', $rendered);
+        $this->assertStringContainsString('placeholder="latitude,longitude"', $rendered);
+        $this->assertStringContainsString('forms-location-error', $rendered);
+    }
+
+    public function test_location_escapes_button_label()
+    {
+        $rendered = (string) Location::make('location', [
+            'button_label' => '<script>x</script>',
+        ]);
+
+        $this->assertStringNotContainsString('<script>x</script>', $rendered);
+        $this->assertStringContainsString('&lt;script&gt;x&lt;/script&gt;', $rendered);
     }
 
     public function test_quill2_mention_limits()
