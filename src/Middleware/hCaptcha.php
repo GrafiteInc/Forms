@@ -3,6 +3,8 @@
 namespace Grafite\Forms\Middleware;
 
 use Closure;
+use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Http\Client\RequestException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Http;
@@ -55,6 +57,25 @@ class hCaptcha
         }
 
         return $this->reject();
+    }
+
+    /**
+     * Determine if a failed verification attempt is transient and worth retrying.
+     *
+     * Definitive answers (4xx, or a 200 with success false) are never retried.
+     */
+    protected function shouldRetry(Throwable $exception): bool
+    {
+        if ($exception instanceof ConnectionException) {
+            return true;
+        }
+
+        if ($exception instanceof RequestException) {
+            return $exception->response->serverError()
+                || $exception->response->status() === 429;
+        }
+
+        return false;
     }
 
     /**
