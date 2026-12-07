@@ -12,6 +12,23 @@ return [
 
     'modal-centered' => true,
 
+    /*
+    |--------------------------------------------------------------------------
+    | Relationship fields (HasOne / HasMany)
+    |--------------------------------------------------------------------------
+    |
+    | Relationship fields query at most `limit` records for their options.
+    | Records that are currently selected are always included. When more
+    | records exist, a disabled notice option is rendered and a warning is
+    | logged: set a per-field limit with modelLimit(), use a custom method
+    | or scope, or switch to an AsyncHasOne / AsyncHasMany field.
+    |
+    */
+    'relationships' => [
+        'limit' => 500,
+        'truncated_label' => 'Showing first :limit results',
+    ],
+
     'buttons' => [
         'submit' => 'btn btn-primary',
         'edit' => 'btn btn-outline-primary',

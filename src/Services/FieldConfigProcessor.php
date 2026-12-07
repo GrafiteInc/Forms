@@ -93,7 +93,9 @@ class FieldConfigProcessor
             'label' => $options['model_options']['label'] ?? 'name',
             'value' => $options['model_options']['value'] ?? 'id',
             'params' => $options['model_options']['params'] ?? null,
-            'method' => $options['model_options']['method'] ?? 'all',
+            // null uses the bounded default query, see FieldBuilder::makeRelationship()
+            'method' => $options['model_options']['method'] ?? null,
+            'limit' => $options['model_options']['limit'] ?? null,
         ];
 
         if (isset($options['class'])) {
@@ -225,6 +227,18 @@ class FieldConfigProcessor
     public function modelLabel($value)
     {
         $this->model_options['label'] = $value;
+
+        return $this;
+    }
+
+    /**
+     * Set the maximum number of records a relationship field renders as options.
+     *
+     * @param  int  $value
+     */
+    public function modelLimit($value)
+    {
+        $this->model_options['limit'] = (int) $value;
 
         return $this;
     }

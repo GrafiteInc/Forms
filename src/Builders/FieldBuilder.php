@@ -5,6 +5,11 @@ namespace Grafite\Forms\Builders;
 use DateTime;
 use Exception;
 use Grafite\Forms\Traits\HasLivewire;
+use Illuminate\Database\Eloquent\Builder as EloquentBuilder;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\Relation;
+use Illuminate\Database\Query\Builder as QueryBuilder;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\HtmlString;
 use Illuminate\Support\Str;
 
@@ -19,6 +24,13 @@ class FieldBuilder
     public $livewireOnChange = false;
 
     public $attributeBuilder;
+
+    /**
+     * Relationship fields already warned about being truncated (per request).
+     *
+     * @var array
+     */
+    protected $truncatedRelationshipWarnings = [];
 
     public function __construct()
     {
@@ -268,6 +280,10 @@ class FieldBuilder
                 $selectedValue = $this->getOptionSelectedValue($selected, $value, $options);
                 $selectOptions .= '<option value="'.e($value, false).'"'.$selectedValue.'>'.e($key, false).'</option>';
             }
+
+            if (! empty($options['notice'])) {
+                $selectOptions .= '<option value="" disabled>'.e($options['notice'], false).'</option>';
+            }
         }
 
         $attributes = $this->attributeBuilder->render($options['attributes'], $name, $this->withLivewire, $this->livewireOnKeydown, $this->livewireOnChange);
@@ -402,50 +418,226 @@ class FieldBuilder
      */
     public function makeRelationship($name, $value, $options)
     {
-        $method = 'all';
-        $class = $options['model'];
+        $model = $options['model'];
 
-        if (! is_object($class)) {
-            $class = app()->make($options['model']);
+        if (! is_object($model)) {
+            $model = app()->make($options['model']);
         }
 
-        $method = $options['model_options']['method'] ?? 'all';
+        $method = $options['model_options']['method'] ?? null;
+        $labelColumn = $options['model_options']['label'] ?? 'name';
+        $valueColumn = $options['model_options']['value'] ?? 'id';
+        $limit = max(1, (int) ($options['model_options']['limit'] ?? config('forms.relationships.limit', 500)));
+        $async = (bool) ($options['customOptions']['async'] ?? $options['async'] ?? false);
 
-        // TODO this is weird
-        if (! isset($options['model_options']['params'])) {
-            $items = $class->$method();
-        }
-        if (isset($options['model_options']['params'])) {
-            $items = $class->$method($options['model_options']['params']);
+        // Resolve the selected value(s) first, so selected records can always be rendered.
+        $value = $this->relationshipSelectedValues($value, $valueColumn);
+        $selectedValues = $this->relationshipSelectedIds($options['attributes']['value'] ?? $value);
+
+        $items = [];
+        $selectedSource = null;
+        $truncated = false;
+
+        if ($async) {
+            // Options are searched remotely: only render what is currently selected.
+            $selectedSource = $model->newQuery();
+        } elseif (is_null($method) && empty($options['options'])) {
+            [$items, $truncated] = $this->boundRelationshipQuery($model->newQuery(), $model, $valueColumn, $labelColumn, $limit);
+            $selectedSource = $model->newQuery();
+        } elseif (! is_null($method)) {
+            if ($method === 'all') {
+                trigger_error(
+                    'Grafite Forms: the relationship model method "all" is deprecated as it loads every record. '
+                    .'Remove the method to use the bounded default query, set modelLimit(), or use an AsyncHasOne / AsyncHasMany field.',
+                    E_USER_DEPRECATED
+                );
+            }
+
+            $source = isset($options['model_options']['params'])
+                ? $model->$method($options['model_options']['params'])
+                : $model->$method();
+
+            if ($this->isRelationshipQuery($source)) {
+                $selectedSource = clone $source;
+                [$items, $truncated] = $this->boundRelationshipQuery($source, $model, $valueColumn, $labelColumn, $limit);
+            } else {
+                // Collections / arrays from a custom method are used as given.
+                $items = $source;
+            }
         }
 
         if (isset($options['null_value']) && $options['null_value']) {
             $options['options'][$options['null_label']] = null;
         }
 
-        $optionLabel = $options['model_options']['label'] ?? 'name';
-        $optionValue = $options['model_options']['value'] ?? 'id';
-
         foreach ($items as $item) {
-            $options['options'][$item->$optionLabel] = $item->$optionValue;
+            $options['options'][data_get($item, $labelColumn)] = data_get($item, $valueColumn);
         }
 
-        // In case we get an Eloquent Collection or Collection
-        // without specifying the ID tag which we're checking
-        // the select values from - we need to set the values
-        // to an array of IDs.
-        if (! is_null($value) && (is_object($value) && method_exists($value, 'toArray'))) {
-            $parsedValues = [];
-            $optionValue = $options['model_options']['value'];
+        // Records that are selected but fell outside the rendered set (truncated or async).
+        if (($truncated || $async) && ! is_null($selectedSource) && ! empty($selectedValues)) {
+            $rendered = array_map('strval', array_values($options['options'] ?? []));
+            $missing = array_values(array_filter($selectedValues, function ($selectedValue) use ($rendered) {
+                return ! in_array((string) $selectedValue, $rendered, true);
+            }));
 
-            foreach ($value->toArray() as $valueItem) {
-                $parsedValues[] = $valueItem[$optionValue];
+            if (! empty($missing)) {
+                $selectedSource->whereIn($this->qualifyRelationshipColumn($selectedSource, $valueColumn), $missing);
+                [$selectedItems] = $this->boundRelationshipQuery($selectedSource, $model, $valueColumn, $labelColumn, count($missing));
+
+                foreach ($selectedItems as $item) {
+                    $options['options'][data_get($item, $labelColumn)] = data_get($item, $valueColumn);
+                }
             }
-
-            $value = $parsedValues;
         }
+
+        if ($truncated) {
+            $this->warnRelationshipTruncated($name, $model, $limit);
+
+            $options['notice'] = str_replace(
+                ':limit',
+                (string) $limit,
+                config('forms.relationships.truncated_label', 'Showing first :limit results')
+            );
+        }
+
+        $options['options'] = $options['options'] ?? [];
 
         return $this->makeSelect($name, $value, $options);
+    }
+
+    /**
+     * Normalise a relationship value: a Collection becomes an array of
+     * values and a Model becomes its value column.
+     *
+     * @param  mixed  $value
+     * @param  string  $valueColumn
+     * @return mixed
+     */
+    protected function relationshipSelectedValues($value, $valueColumn)
+    {
+        if ($value instanceof Model) {
+            return $value->getAttribute($valueColumn);
+        }
+
+        if (is_object($value) && method_exists($value, 'toArray')) {
+            $parsedValues = [];
+
+            foreach ($value->toArray() as $valueItem) {
+                $parsedValues[] = is_array($valueItem) || is_object($valueItem)
+                    ? data_get($valueItem, $valueColumn)
+                    : $valueItem;
+            }
+
+            return $parsedValues;
+        }
+
+        return $value;
+    }
+
+    /**
+     * Get the selected values as a flat list of non-empty scalars.
+     *
+     * @param  mixed  $value
+     * @return array
+     */
+    protected function relationshipSelectedIds($value)
+    {
+        if (is_object($value) && method_exists($value, 'toArray')) {
+            $value = $value->toArray();
+        }
+
+        return array_values(array_filter((array) $value, function ($item) {
+            return is_scalar($item) && $item !== '';
+        }));
+    }
+
+    /**
+     * Whether a relationship source is a query that can be bounded.
+     *
+     * @param  mixed  $source
+     * @return bool
+     */
+    protected function isRelationshipQuery($source)
+    {
+        return $source instanceof EloquentBuilder
+            || $source instanceof Relation
+            || $source instanceof QueryBuilder;
+    }
+
+    /**
+     * Run a relationship query selecting only the value and label columns
+     * and at most $limit records. Returns [items, truncated].
+     *
+     * @param  EloquentBuilder|Relation|QueryBuilder  $query
+     * @param  Model  $model
+     * @param  string  $valueColumn
+     * @param  string  $labelColumn
+     * @param  int  $limit
+     * @return array
+     */
+    protected function boundRelationshipQuery($query, $model, $valueColumn, $labelColumn, $limit)
+    {
+        if ($query instanceof Relation) {
+            $query = $query->getQuery();
+        }
+
+        // Accessors need the full row to resolve, so only narrow the select for real columns.
+        $usesAccessor = $model instanceof Model
+            && ($model->hasAnyGetMutator($valueColumn) || $model->hasAnyGetMutator($labelColumn));
+
+        if (! $usesAccessor) {
+            $columns = array_unique([$valueColumn, $labelColumn]);
+            $query->select(array_map(function ($column) use ($query) {
+                return $this->qualifyRelationshipColumn($query, $column);
+            }, $columns));
+        }
+
+        $items = $query->limit($limit + 1)->get();
+        $truncated = $items->count() > $limit;
+
+        return [$items->take($limit), $truncated];
+    }
+
+    /**
+     * Qualify a column with the query's table name, when the query knows it.
+     *
+     * @param  EloquentBuilder|Relation|QueryBuilder  $query
+     * @param  string  $column
+     * @return string
+     */
+    protected function qualifyRelationshipColumn($query, $column)
+    {
+        if ($query instanceof Relation) {
+            $query = $query->getQuery();
+        }
+
+        if ($query instanceof EloquentBuilder) {
+            return $query->qualifyColumn($column);
+        }
+
+        return $column;
+    }
+
+    /**
+     * Log, once per field and model, that a relationship field has been truncated.
+     *
+     * @param  string  $name
+     * @param  object  $model
+     * @param  int  $limit
+     * @return void
+     */
+    protected function warnRelationshipTruncated($name, $model, $limit)
+    {
+        $key = get_class($model).'@'.$name;
+
+        if (isset($this->truncatedRelationshipWarnings[$key])) {
+            return;
+        }
+
+        $this->truncatedRelationshipWarnings[$key] = true;
+
+        Log::warning('Grafite Forms: relationship field ['.$name.'] for ['.get_class($model).'] has more than '.$limit.' records, only the first '.$limit.' are rendered. Set modelLimit(), use a custom method or scope, or use an AsyncHasOne / AsyncHasMany field.');
     }
 
     /**
