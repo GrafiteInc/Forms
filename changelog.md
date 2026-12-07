@@ -3,6 +3,26 @@ All notable changes to this project will be documented in this file.
 This project adheres to [Semantic Versioning](http://semver.org/).
 ----
 
+## [v8.2.0] - 2026-12-07
+
+### Fix
+- retry transient hCaptcha failures
+- scope FormAssets binding and cache per request
+- fail closed in hCaptcha middleware
+- escape select option and suggestion output
+- escape index cell values and sort links
+
+### Feature
+- expand column type normalization across drivers
+- add async relationship fields and bounded queries
+- add Location field
+
+### Performance
+- memoize table column metadata per request
+
+### Refactor
+- centralize bundled JavaScript file caching
+
 ## [v8.1.0] - 2026-11-28
 
 ### Fix
