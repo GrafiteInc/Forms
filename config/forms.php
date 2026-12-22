@@ -62,6 +62,7 @@ return [
         'label-class' => 'control-label',
         'label-check-class' => 'form-check-label',
         'before-after-input-wrapper' => 'input-group',
+        'before-after-input-validation-class' => 'has-validation',
         'error-class' => 'has-error',
         'invalid-input-class' => 'is-invalid',
         'invalid-feedback' => 'invalid-feedback',

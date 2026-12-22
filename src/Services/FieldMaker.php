@@ -129,10 +129,15 @@ class FieldMaker
             return $field;
         }
 
-        $before = $this->before($columnConfig);
-        $after = $this->after($columnConfig);
+        $before = $this->before($columnConfig, $errors);
+        $after = $this->after($columnConfig, $errors);
 
         $fieldString = $before.$field.$after;
+
+        // An input group carries its own errors, so Bootstrap can show them.
+        if ($this->hasInputGroup($columnConfig)) {
+            $errors = '';
+        }
 
         if ($this->orientation === 'horizontal') {
             $labelColumn = $this->cfg('forms.form.label-column', 'col-md-2 col-form-label pt-0');
@@ -261,27 +266,62 @@ class FieldMaker
         return '';
     }
 
-    public function before($columnConfig)
+    /**
+     * Open the input group around a field with content before or after it.
+     *
+     * With errors, the group gets the validation class (Bootstrap 5's
+     * `has-validation`) because the feedback is rendered inside it.
+     *
+     * @param  array  $columnConfig
+     * @param  string|null  $errors
+     * @return string
+     */
+    public function before($columnConfig, $errors = null)
     {
         $prefix = '';
 
-        if (isset($columnConfig['before']) || isset($columnConfig['after'])) {
+        if ($this->hasInputGroup($columnConfig)) {
             $class = $this->cfg('forms.form.before-after-input-wrapper', 'input-group');
-            $prefix = '<div class="'.$class.'">'.$columnConfig['before'];
+
+            if (! empty($errors)) {
+                $class = trim($class.' '.$this->cfg('forms.form.before-after-input-validation-class', 'has-validation'));
+            }
+
+            $prefix = '<div class="'.$class.'">'.($columnConfig['before'] ?? '');
         }
 
         return $prefix;
     }
 
-    public function after($columnConfig)
+    /**
+     * Close the input group, with the field's errors inside it: Bootstrap
+     * only shows `.invalid-feedback` when it follows the `.is-invalid`
+     * input as a sibling, not when it comes after the group.
+     *
+     * @param  array  $columnConfig
+     * @param  string|null  $errors
+     * @return string
+     */
+    public function after($columnConfig, $errors = null)
     {
         $suffix = '';
 
-        if (isset($columnConfig['before']) || isset($columnConfig['after'])) {
-            $suffix = $columnConfig['after'].'</div>';
+        if ($this->hasInputGroup($columnConfig)) {
+            $suffix = ($columnConfig['after'] ?? '').$errors.'</div>';
         }
 
         return $suffix;
+    }
+
+    /**
+     * Whether the field is wrapped in an input group.
+     *
+     * @param  array  $columnConfig
+     * @return bool
+     */
+    protected function hasInputGroup($columnConfig)
+    {
+        return isset($columnConfig['before']) || isset($columnConfig['after']);
     }
 
     protected function fieldTemplate($template, $options)

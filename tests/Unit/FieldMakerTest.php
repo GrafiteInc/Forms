@@ -14,6 +14,8 @@ use Grafite\Forms\Fields\Text;
 use Grafite\Forms\Fields\TextArea;
 use Grafite\Forms\Services\FieldMaker;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\MessageBag;
+use Illuminate\Support\ViewErrorBag;
 use Tests\TestCase;
 
 class User extends Model
@@ -410,5 +412,71 @@ class FieldMakerTest extends TestCase
         $field = $this->fieldMaker->make('skills', $config);
 
         $this->assertStringContainsString('<input class="form-range" id="Skills" name="skills" type="range" value="">', $field);
+    }
+
+    public function test_input_group_without_errors_is_unchanged()
+    {
+        $config = Text::make('name')->after('<button>Go</button>')->toArray();
+        $field = $this->fieldMaker->make('name', $config);
+
+        $this->assertEquals('<div class="form-group"><label class="control-label" for="Name">Name</label><div class="input-group"><input class="form-control" id="Name" name="name" type="text" value=""><button>Go</button></div></div>', $field);
+    }
+
+    public function test_input_group_renders_its_errors_inside_the_group()
+    {
+        $this->withNameError();
+
+        $config = Text::make('name')
+            ->before('<span class="input-group-text">@</span>')
+            ->after('<button>Go</button>')
+            ->toArray();
+        $field = $this->fieldMaker->make('name', $config);
+
+        $this->assertMatchesRegularExpression('/<div class="input-group has-validation"><span class="input-group-text">@<\/span><input class="\s*form-control is-invalid"/', $field);
+        $this->assertStringContainsString('<button>Go</button><div class="invalid-feedback">The name field is required.</div></div></div>', $field);
+        $this->assertSame(1, substr_count($field, 'The name field is required.'));
+    }
+
+    public function test_input_group_errors_stay_inside_the_group_when_horizontal()
+    {
+        $this->withNameError();
+        $this->fieldMaker->orientation = 'horizontal';
+
+        $config = Text::make('name')->after('<button>Go</button>')->toArray();
+        $field = $this->fieldMaker->make('name', $config);
+
+        $this->assertStringContainsString('<div class="col-md-10"><div class="input-group has-validation"><input', $field);
+        $this->assertStringContainsString('<button>Go</button><div class="invalid-feedback">The name field is required.</div></div></div>', $field);
+        $this->assertSame(1, substr_count($field, 'The name field is required.'));
+    }
+
+    public function test_errors_without_an_input_group_follow_the_field()
+    {
+        $this->withNameError();
+
+        $config = Text::make('name')->toArray();
+        $field = $this->fieldMaker->make('name', $config);
+
+        $this->assertStringNotContainsString('has-validation', $field);
+        $this->assertStringContainsString('name="name" type="text" value=""><div class="invalid-feedback">The name field is required.</div></div>', $field);
+    }
+
+    public function test_input_group_validation_class_is_configurable()
+    {
+        $this->withNameError();
+        config(['forms.form.before-after-input-validation-class' => '']);
+
+        $config = Text::make('name')->after('<button>Go</button>')->toArray();
+        $field = app(FieldMaker::class)->make('name', $config);
+
+        $this->assertStringContainsString('<div class="input-group"><input', $field);
+    }
+
+    protected function withNameError()
+    {
+        session()->start();
+        session()->put('errors', (new ViewErrorBag)->put('default', new MessageBag([
+            'name' => ['The name field is required.'],
+        ])));
     }
 }
