@@ -3,6 +3,14 @@ All notable changes to this project will be documented in this file.
 This project adheres to [Semantic Versioning](http://semver.org/).
 ----
 
+## [v8.3.0] - 2026-12-22
+
+### Fix
+- render input-group errors inside the group
+
+### Feature
+- allow ARIA and role attributes
+
 ## [v8.2.0] - 2026-12-07
 
 ### Fix
