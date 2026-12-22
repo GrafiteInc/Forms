@@ -149,6 +149,7 @@ class AttributeBuilder
         'rel' => true,
         'required' => true,
         'reversed' => true,
+        'role' => true,
         'rows' => true,
         'rowspan' => true,
         'sandbox' => true,
@@ -206,6 +207,7 @@ class AttributeBuilder
             if (
                 isset(self::VALID_HTML_ATTRIBUTES[strtolower($key)])
                 || str_starts_with($key, 'data-')
+                || str_starts_with($key, 'aria-')
                 || str_starts_with($key, 'wire:')
             ) {
                 $element = $this->attributeElement($key, $value);
@@ -233,6 +235,11 @@ class AttributeBuilder
     {
         if (is_numeric($key)) {
             return $value;
+        }
+
+        // ARIA states are tokens, not boolean attributes: aria-hidden="false" means something.
+        if (is_bool($value) && str_starts_with($key, 'aria-')) {
+            return $key.'="'.($value ? 'true' : 'false').'"';
         }
 
         if (is_bool($value) && $key !== 'value') {

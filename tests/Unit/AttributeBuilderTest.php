@@ -35,4 +35,26 @@ class AttributeBuilderTest extends TestCase
         $this->assertTrue(is_string($test));
         $this->assertEquals('placeholder="thing"', $test);
     }
+
+    public function test_aria_and_role_attributes()
+    {
+        $test = $this->builder->render([
+            'aria-label' => 'Genre',
+            'aria-describedby' => 'genre-help',
+            'role' => 'combobox',
+        ]);
+
+        $this->assertEquals('aria-label="Genre" aria-describedby="genre-help" role="combobox"', $test);
+    }
+
+    public function test_boolean_aria_states_render_as_tokens()
+    {
+        $this->assertEquals('aria-hidden="true"', $this->builder->attributeElement('aria-hidden', true));
+        $this->assertEquals('aria-expanded="false"', $this->builder->attributeElement('aria-expanded', false));
+    }
+
+    public function test_unknown_attributes_are_still_dropped()
+    {
+        $this->assertEquals('', $this->builder->render(['onfoo' => 'x', 'ariax' => 'y']));
+    }
 }
