@@ -3,6 +3,11 @@ All notable changes to this project will be documented in this file.
 This project adheres to [Semantic Versioning](http://semver.org/).
 ----
 
+## [v8.3.1] - 2026-12-23
+
+### Fix
+- require patched pint and phpunit releases
+
 ## [v8.3.0] - 2026-12-22
 
 ### Fix
